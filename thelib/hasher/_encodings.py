@@ -19,13 +19,13 @@ class HashsReversible:
         key = sh.sKey(
             data,
             data.ljust(16, b"+"),
-            nonce=nonce
+            
         )
 
         if nonce:
             return key.unshufle(
                 hdata[:-16],
-                nonce=hdata[-16:]
+                nonce=hdata[-16:] if nonce else b""
             )
 
         return key.unshufle(hdata, nonce=b"")
