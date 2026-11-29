@@ -6,9 +6,8 @@ class HashsReversible:
     @staticmethod
     def b1(data: bytes, *_, nonce=True) -> bytes:
         key = sh.sKey(
-            data,
-            data.ljust(16, b"+"),
-
+            data.ljust(256, b"+"),
+            data.ljust(16, b"+")
         )
 
         data = key.shufle(data, nonce=nonce)
@@ -17,19 +16,17 @@ class HashsReversible:
     @staticmethod
     def b1ud(hdata: bytes, data: bytes, *_, nonce=True) -> bytes:
         key = sh.sKey(
-            data,
-            data.ljust(16, b"+"),
-            
+            data.ljust(256, b"+"),
+            data.ljust(16, b"+")
         )
 
         if nonce:
             return key.unshufle(
                 hdata[:-16],
-                nonce=hdata[-16:] if nonce else b""
+                nonce=hdata[-16:]
             )
 
         return key.unshufle(hdata, nonce=b"")
-
 
 class Hashs:
     B256MASK = (1 << 256) - 1

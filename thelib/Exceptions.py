@@ -103,6 +103,9 @@ class ManageableException(Exception):
             Exceptions.pop(str(self.id), None)
         except:
             pass
+    def is_destroyed(self):
+        return "id" not in self.__dict__
+
     def DESTROY(self):
         self.__dict__.clear()
         
@@ -122,8 +125,6 @@ class ManageableException(Exception):
         return None
 def get_exception(uuid: str):
     return Exceptions.get(str(uuid))
-def is_destroyed(self):
-    return "id" not in self.__dict__
 
 def delete_exception(uuid: str):
     return Exceptions.pop(str(uuid), None)
@@ -146,6 +147,8 @@ def export_logs(path="exceptions.json"):
     data = {}
 
     for uuid, e in Exceptions.items():
+        if e.is_destroyed():
+            continue
         data[uuid] = {
             "type": e.__class__.__name__,
             "timestamp": e.timestamp.isoformat(),
