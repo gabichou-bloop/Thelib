@@ -1,0 +1,7 @@
+Metadata-Version: 2.4
+Name: thelib
+Version: 1.0.5
+Summary: THELIB - Modular Python Library
+Project-URL: Repository, https://github.com/TON-PSEUDO/THELIB
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown

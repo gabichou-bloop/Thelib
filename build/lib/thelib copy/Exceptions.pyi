@@ -1,0 +1,29 @@
+from _typeshed import Incomplete
+
+def clear() -> None: ...
+
+documented: Incomplete
+Banner: Incomplete
+ASK: bool
+Exceptions: Incomplete
+
+class ManageableException(Exception):
+    LINGE: str
+    LINGE_ESPACE: Incomplete
+    timestamp: Incomplete
+    id: Incomplete
+    original_args: Incomplete
+    args: Incomplete
+    __traceback__: Incomplete
+    __cause__: Incomplete
+    __context__: Incomplete
+    __suppress_context__: bool
+    def __init__(self, *args, a=None, r: bool = True, d: bool = False) -> None: ...
+    def delete(self) -> None: ...
+
+def get_exception(uuid: str): ...
+def delete_exception(uuid: str): ...
+def clear_exceptions() -> None: ...
+def count_exceptions(): ...
+def last_exception(): ...
+def export_logs(path: str = 'exceptions.json') -> None: ...
