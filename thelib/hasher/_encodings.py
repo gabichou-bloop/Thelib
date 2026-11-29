@@ -93,19 +93,19 @@ class Hashs:
         mask = Hashs.B256MASK
 
         original = int.from_bytes(data)
-        idata = (original % (mask - 188)) + C
-
+        idata = (original % (mask - 188)) + C*P
+        idata ^= (idata * idata) << 37
         idata ^= (idata * P) >> 137
         idata &= mask
-        idata ^= idata >> 73
+        idata ^= idata >> 37
 
-        M = abs(idata * 7 - original * 19 + len(data) * 8 * P + C)
+        M = idata * 7 - original * 19 + len(data) * 8 * P + C
 
         idata &= M * C
         idata ^= M * P
 
-        idata = rotl(idata, M)
-        idata = (idata * C) & mask
+
+        idata = rotl(idata, M + 137)
         idata ^= idata >> 127
 
         return idata.to_bytes(32)

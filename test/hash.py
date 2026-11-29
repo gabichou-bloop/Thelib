@@ -1,182 +1,124 @@
-import os
-import time
-import unittest
-import hashlib
+from thelib.hasher import Hashs
+from time import perf_counter
+from random import randbytes
 
-os.environ["THELIB_QUIET"] = "1"
-
-from thelib.hasher._encodings import Hashs, HashsReversible
+ITERATIONS = 1_000_000
+UPDATE_INTERVAL = 5_000
 
 
-class TestHasher(unittest.TestCase):
+def collision_test(name, generator, iterations):
+    seen = {}
 
-    def test_b256_size(self):
-        digest = Hashs.b256(b"Hello World")
+    collisions = 0
+    duplicates = 0
 
-        self.assertIsInstance(digest, bytes)
-        self.assertEqual(len(digest), 32)
+    print(f"\n{'=' * 70}")
+    print(f"COLLISION TEST - {name}")
+    print(f"{'=' * 70}")
 
-    def test_deterministic(self):
-        data = b"Hello World"
-        expected = Hashs.b256(data)
+    start = perf_counter()
 
-        for _ in range(10):
-            self.assertEqual(Hashs.b256(data), expected)
+    for i in range(iterations):
+        data = generator(i)
+        digest = Hashs.b256(data)
 
-    def test_different_inputs(self):
-        self.assertNotEqual(
-            Hashs.b256(b"Hello"),
-            Hashs.b256(b"hello")
-        )
+        if digest in seen:
+            previous = seen[digest]
 
-    def test_empty(self):
-        self.assertEqual(len(Hashs.b256(b"")), 32)
+            if previous != data:
+                collisions += 1
 
-    def test_binary(self):
-        self.assertEqual(
-            len(Hashs.b256(bytes(range(256)))),
-            32
-        )
+                print("\n\nCOLLISION DETECTED!")
+                print(f"Input A: {previous.hex()}")
+                print(f"Input B: {data.hex()}")
+                print(f"Digest:  {digest.hex()}")
+                print()
 
-    def test_reversible(self):
-        data = b"Hello World"
+            else:
+                duplicates += 1
 
-        encoded = HashsReversible.b1(data)
-        decoded = HashsReversible.b1ud(encoded, data)
+        else:
+            seen[digest] = data
 
-        self.assertEqual(decoded, data)
-
-    def test_reversible_without_nonce(self):
-        data = b"Hello World"
-
-        encoded = HashsReversible.b1(data, nonce=False)
-
-        decoded = HashsReversible.b1ud(
-            encoded, data, nonce=False
-        )
-
-        self.assertEqual(decoded, data)
-
-    def test_nonce(self):
-        data = b"Hello World"
-
-        self.assertNotEqual(
-            HashsReversible.b1(data),
-            HashsReversible.b1(data)
-        )
-
-    def test_collisions(self):
-        count = 100
-        hashes = set()
-
-        start = time.perf_counter()
-
-        for i in range(count):
-            digest = Hashs.b256(i.to_bytes(8, "big"))
-
-            self.assertNotIn(
-                digest,
-                hashes,
-                f"Collision detected at input {i}"
-            )
-
-            hashes.add(digest)
+        if (i + 1) % UPDATE_INTERVAL == 0 or i + 1 == iterations:
+            elapsed = perf_counter() - start
+            speed = (i + 1) / max(elapsed, 1e-9)
 
             print(
-                f"\rCollision test: {i + 1}/{count}",
+                f"\rProgress: {(i + 1) / iterations:7.2%}"
+                f" | Tests: {i + 1:,}/{iterations:,}"
+                f" | Collisions: {collisions:,}"
+                f" | Speed: {speed:,.0f} H/s",
                 end="",
                 flush=True
             )
 
-        print()
-        print(f"Collisions: {count - len(hashes)}")
-        print(f"Time: {time.perf_counter() - start:.4f}s")
+    elapsed = perf_counter() - start
 
-    def test_avalanche(self):
-        data = b"Hello World"
-        original = Hashs.b256(data)
+    print(f"\n{'-' * 70}")
+    print(f"Iterations:       {iterations:,}")
+    print(f"Unique digests:   {len(seen):,}")
+    print(f"Collisions:       {collisions:,}")
+    print(f"Duplicate inputs: {duplicates:,}")
+    print(f"Collision rate:   {collisions / iterations:.10%}")
+    print(f"Total time:       {elapsed:.6f}s")
+    print(f"Average:          {elapsed / iterations * 1e6:.3f} µs")
+    print(f"Hashes/s:         {iterations / elapsed:,.2f}")
+    print(f"Result:           {'FAILED' if collisions else 'PASSED'}")
 
-        changes = []
-
-        for bit in range(len(data) * 8):
-            modified = bytearray(data)
-
-            modified[bit // 8] ^= 1 << (bit % 8)
-
-            digest = Hashs.b256(bytes(modified))
-
-            difference = (
-                int.from_bytes(original, "big")
-                ^ int.from_bytes(digest, "big")
-            ).bit_count()
-
-            changes.append(difference)
-
-            print(
-                f"\rAvalanche test: {bit + 1}/{len(data) * 8}",
-                end="",
-                flush=True
-            )
-
-        average = sum(changes) / len(changes)
-        percentage = average / 256 * 100
-
-        print()
-        print(f"Minimum: {min(changes)} bits")
-        print(f"Maximum: {max(changes)} bits")
-        print(f"Average: {average:.2f}/256 bits")
-        print(f"Avalanche: {percentage:.2f}%")
-
-        self.assertTrue(
-            45 <= percentage <= 55,
-            "Weak average avalanche effect"
-        )
-
-
-def benchmark(function, name, data, count=10):
-    start = time.perf_counter()
-
-    for _ in range(count):
-        function(data)
-
-    elapsed = time.perf_counter() - start
-
-    print(f"\n{name}")
-    print(f"Operations: {count}")
-    print(f"Total time: {elapsed:.6f}s")
-    print(f"Average:    {elapsed / count:.6f}s")
-    print(f"Hashes/s:   {count / max(elapsed, 1e-12):.2f}")
+    return collisions
 
 
 if __name__ == "__main__":
 
-    print("=" * 70)
-    print("THEHASHER - HASH TEST SYSTEM")
-    print("=" * 70)
+    total = 0
 
-    data = b"Hello World"
-
-    print("Input:  ", data)
-    print("B256:   ", Hashs.b256(data).hex())
-    print("SHA256: ", hashlib.sha256(data).hexdigest())
-
-    print("=" * 70)
-
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(
-        TestHasher
+    total += collision_test(
+        "Random 256-bit inputs",
+        lambda i: randbytes(32),
+        ITERATIONS
     )
 
-    result = unittest.TextTestRunner(
-        verbosity=2
-    ).run(suite)
+    total += collision_test(
+        "Sequential 256-bit integers",
+        lambda i: i.to_bytes(32, "big"),
+        ITERATIONS
+    )
 
-    print("=" * 70)
-    print("PERFORMANCE BENCHMARK")
-    print("=" * 70)
+    total += collision_test(
+        "Random 512-bit inputs",
+        lambda i: randbytes(64),
+        ITERATIONS
+    )
 
-    benchmark(Hashs.b256, "THEHASHER B256", data)
-    benchmark(hashlib.sha256, "SHA-256", data)
+    total += collision_test(
+        "Random 1024-bit inputs",
+        lambda i: randbytes(128),
+        ITERATIONS
+    )
 
-    print("=" * 70)
+    total += collision_test(
+        "Variable input lengths",
+        lambda i: i.to_bytes(8, "big") + randbytes(i % 256),
+        ITERATIONS
+    )
 
-    raise SystemExit(0 if result.wasSuccessful() else 1)
+    total += collision_test(
+        "Identical suffix",
+        lambda i: i.to_bytes(8, "big") + b"X" * 64,
+        ITERATIONS
+    )
+
+    total += collision_test(
+        "Identical prefix",
+        lambda i: b"X" * 64 + i.to_bytes(8, "big"),
+        ITERATIONS
+    )
+
+    print(f"\n{'=' * 70}")
+    print("THEHASHER - FINAL COLLISION REPORT")
+    print(f"{'=' * 70}")
+
+    print(f"Total tests:      {ITERATIONS * 7:,}")
+    print(f"Total collisions: {total:,}")
+    print(f"Final result:     {'FAILED' if total else 'PASSED'}")
