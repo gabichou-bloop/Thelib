@@ -42,11 +42,19 @@ class Hashs:
         b = int.from_bytes(data, "big")
 
         result = (((a << 7) ^ b) >> 19) & Hashs.B256MASK
-        
-        return (int.from_bytes(HashsReversible.b1(
-    result.to_bytes(max(1, (result.bit_length() + 7) // 8), "big"),
-    nonce=False
-)) % 2**256).to_bytes(32)
+
+        data = HashsReversible.b1(
+            result.to_bytes(
+                max(1, (result.bit_length() + 7) // 8),
+                "big"
+            ),
+            nonce=False
+        )
+
+        return (
+            int.from_bytes(data[-32:], "big")
+            & Hashs.B256MASK
+        ).to_bytes(32, "big")
 if __name__ == "__main__":
     original = b"TEST 12345"
 
