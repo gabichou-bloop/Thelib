@@ -1,7 +1,7 @@
 import hashlib
 import secrets
 import base64
-
+import hmac
 if __package__:
     from .singature_system import intergrety_key
 else:
@@ -49,6 +49,114 @@ def round_function(
     return x & mask
 
 
+
+from functools import lru_cache
+
+BLOCK_SIZE = 1024
+ROUNDS = 16
+
+
+@lru_cache(maxsize=128)
+def _rotation_parameters(bits):
+    return tuple(
+        (
+            (bits // 3 + r) % bits,
+            (bits // 2 + r * 3) % bits,
+            (bits // 5 + r * 7) % bits
+        )
+        for r in range(ROUNDS)
+    )
+
+
+def _arithmetic_engine(x, a, b, bits, k, reverse=False):
+    if bits == 0:
+        return x
+
+    if bits % 8:
+        raise ValueError("Invalid bit length")
+
+    data = x.to_bytes(bits // 8, "big")
+    finished = bytearray(len(data))
+
+    digest = hmac.digest
+    prefix = b"SHUFLER-BLOCK"
+
+    for index, offset in enumerate(
+        range(0, len(data), BLOCK_SIZE)
+    ):
+        block = data[offset:offset + BLOCK_SIZE]
+
+        key = int.from_bytes(
+            digest(
+                k,
+                prefix + index.to_bytes(8, "big"),
+                "sha512"
+            ),
+            "big"
+        )
+
+        half = len(block) * 4
+        mask = (1 << half) - 1
+
+        value = int.from_bytes(block, "big")
+
+        left = value >> half
+        right = value & mask
+
+        rotations = _rotation_parameters(half)
+
+        rounds = (
+            range(ROUNDS - 1, -1, -1)
+            if reverse else
+            range(ROUNDS)
+        )
+
+        for r in rounds:
+            s1, s2, s3 = rotations[r]
+
+            c = (
+                key
+                + a * (r + 1)
+                + b * (r + 1) ** 3
+            ) & mask
+
+            multiplier = (b ^ c) | 1
+
+            v = left if reverse else right
+
+            v = (v + c) & mask
+
+            v ^= (
+                (v << s1) |
+                (v >> (half - s1))
+            ) & mask
+
+            v = (v * multiplier) & mask
+
+            v ^= (
+                (v << s2) |
+                (v >> (half - s2))
+            ) & mask
+
+            v = (v * (v + a) + c) & mask
+
+            v ^= (
+                (v << s3) |
+                (v >> (half - s3))
+            ) & mask
+
+            if reverse:
+                left, right = right ^ v, left
+            else:
+                left, right = right, left ^ v
+
+        finished[offset:offset + len(block)] = (
+            (left << half) | right
+        ).to_bytes(len(block), "big")
+
+    return int.from_bytes(finished, "big")
+
+
 def arithmetic(
     x: int,
     a: int,
@@ -56,29 +164,9 @@ def arithmetic(
     bits: int,
     k: bytes
 ):
-    if bits == 0:
-        return x
-
-    if bits % 2:
-        raise ValueError("Invalid bit length")
-
-    half = bits // 2
-    mask = (1 << half) - 1
-
-    key = int.from_bytes(k, "big")
-
-    left = (x >> half) & mask
-    right = x & mask
-
-    for r in range(16):
-        left, right = (
-            right,
-            left ^ round_function(
-                right, a, b, key, r, half
-            )
-        )
-
-    return (left << half) | right
+    return _arithmetic_engine(
+        x, a, b, bits, k, False
+    )
 
 
 def undo_arithmetic(
@@ -88,30 +176,9 @@ def undo_arithmetic(
     bits: int,
     k: bytes
 ):
-    if bits == 0:
-        return x
-
-    if bits % 2:
-        raise ValueError("Invalid bit length")
-
-    half = bits // 2
-    mask = (1 << half) - 1
-
-    key = int.from_bytes(k, "big")
-
-    left = (x >> half) & mask
-    right = x & mask
-
-    for r in range(15, -1, -1):
-        left, right = (
-            right ^ round_function(
-                left, a, b, key, r, half
-            ),
-            left
-        )
-
-    return (left << half) | right
-
+    return _arithmetic_engine(
+        x, a, b, bits, k, True
+    )
 
 def variation(a: int, b: int,mode = "Encode"):
     if mode == "Encode":

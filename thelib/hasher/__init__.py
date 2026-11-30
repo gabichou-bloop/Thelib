@@ -26,5 +26,5 @@ Startup = (
     "\033[32mThanks for using THEHASHER!\033[0m"
 )
 
-if os.environ.get("THELIB_QUIET", "0") != "1":
+if os.environ.get("THELIB_QUIET", "0") not in ("1","2"):
     print(Startup)

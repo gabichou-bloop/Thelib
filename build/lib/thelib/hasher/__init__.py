@@ -6,7 +6,7 @@ __all__ = [
     "HashsReversible"
 ]
 import os
-__version__ = "0.0.0"
+__version__ = "1.0.2"
 Banner = (
     "\033[36m\033[1m"
     "\n=============================================================="
@@ -26,5 +26,5 @@ Startup = (
     "\033[32mThanks for using THEHASHER!\033[0m"
 )
 
-if os.environ.get("THELIB_QUIET", "0") != "1":
+if os.environ.get("THELIB_QUIET", "0") not in ("1","2"):
     print(Startup)

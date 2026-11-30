@@ -4,7 +4,6 @@ import unittest
 import secrets
 import base64
 
-os.environ["THELIB_QUIET"] = "1"
 
 from thelib.Shufler import (
     sKey,
@@ -13,9 +12,8 @@ from thelib.Shufler import (
     bytes_to_base,
     base_to_bytes,
     variation,
-    names
+    encodings_encode
 )
-
 
 class TestShufler(unittest.TestCase):
 
@@ -321,10 +319,11 @@ class TestShufler(unittest.TestCase):
                 )
 
     def test_arithmetic_variation(self):
-        encode, decode = variation(
-            0x9E3779B97F4A7C15,
-            0xBF58476D1CE4E5B9
-        )
+        a = 0x9E3779B97F4A7C15
+        b = 0xBF58476D1CE4E5B9
+
+        encode = variation(a, b, "Encode")
+        decode = variation(a, b, "Decode")
 
         for size in (0, 1, 16, 32, 256):
             with self.subTest(size=size):
@@ -419,11 +418,11 @@ def benchmark():
     key_time = time.perf_counter() - start
 
     print(f"Key generation:    {key_time:.6f}s")
-    print(f"Encoding variants: {len(names):,}")
+    print(f"Encoding variants: {len(encodings_encode):,}")
     print(f"Layers:            {len(key.order)}")
     print(f"Arithmetic rounds: {len(key.order) * 16}")
 
-    for size in (16, 256, 1024, 4096, 16384):
+    for size in (16, 256, 1024, 4096, 16384,16384*2,16384*4,16384*8,16384*16,16384*16**2):
 
         data = os.urandom(size)
 

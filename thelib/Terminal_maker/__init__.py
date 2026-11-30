@@ -1,6 +1,6 @@
 from .core import *
 import os
-__version__ = "1.0.0"
+__version__ = "1.0.3"
 Banner = (
     "\033[35m\033[1m"
     "\n=============================================================="
@@ -20,5 +20,5 @@ Startup = (
     "\033[32mThanks for using TERMINAL MAKER!\033[0m"
 )
 
-if os.environ.get("THELIB_QUIET", "0") != "1":
+if os.environ.get("THELIB_QUIET", "0") not in ("1","2"):
     print(Startup)

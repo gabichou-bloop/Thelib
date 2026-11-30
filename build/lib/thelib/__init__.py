@@ -9,7 +9,11 @@ import time
 class Config:
     __version__ = "1.0.4"
 
-    ASK_USER = True
+    QUIET_LEVEL = os.environ.get("THELIB_QUIET", "0")
+
+    QUIET = QUIET_LEVEL in ("1", "2")
+    SILENT = QUIET_LEVEL == "2"
+    ASK_USER = not SILENT
 
     error_log = []
 
@@ -41,8 +45,6 @@ class Config:
     )
 
     linge = "=" * shutil.get_terminal_size().columns
-
-    QUIET = os.environ.get("THELIB_QUIET", "0") == "1"
 
 
 def clear():
@@ -272,7 +274,7 @@ def _load_features():
 def load_optional(*modules):
 
     if Config.ASK_USER:
-        print("LOADING OPTIONAL...")
+        print("LOADING OPTIONAL MODULES...")
         ts = time.perf_counter()
 
     if not modules:
@@ -325,7 +327,7 @@ def load_optional(*modules):
                 pause(code, e)
     if Config.ASK_USER:
 
-        print("Total time :", time.perf_counter() - ts )
+        print("Total loading time: ", time.perf_counter() - ts )
 
 def ASK(value=False):
 

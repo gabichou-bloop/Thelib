@@ -1,7 +1,7 @@
 import hashlib
 import secrets
 import base64
-
+import hmac
 if __package__:
     from .singature_system import intergrety_key
 else:
@@ -49,6 +49,114 @@ def round_function(
     return x & mask
 
 
+
+from functools import lru_cache
+
+BLOCK_SIZE = 1024
+ROUNDS = 16
+
+
+@lru_cache(maxsize=128)
+def _rotation_parameters(bits):
+    return tuple(
+        (
+            (bits // 3 + r) % bits,
+            (bits // 2 + r * 3) % bits,
+            (bits // 5 + r * 7) % bits
+        )
+        for r in range(ROUNDS)
+    )
+
+
+def _arithmetic_engine(x, a, b, bits, k, reverse=False):
+    if bits == 0:
+        return x
+
+    if bits % 8:
+        raise ValueError("Invalid bit length")
+
+    data = x.to_bytes(bits // 8, "big")
+    finished = bytearray(len(data))
+
+    digest = hmac.digest
+    prefix = b"SHUFLER-BLOCK"
+
+    for index, offset in enumerate(
+        range(0, len(data), BLOCK_SIZE)
+    ):
+        block = data[offset:offset + BLOCK_SIZE]
+
+        key = int.from_bytes(
+            digest(
+                k,
+                prefix + index.to_bytes(8, "big"),
+                "sha512"
+            ),
+            "big"
+        )
+
+        half = len(block) * 4
+        mask = (1 << half) - 1
+
+        value = int.from_bytes(block, "big")
+
+        left = value >> half
+        right = value & mask
+
+        rotations = _rotation_parameters(half)
+
+        rounds = (
+            range(ROUNDS - 1, -1, -1)
+            if reverse else
+            range(ROUNDS)
+        )
+
+        for r in rounds:
+            s1, s2, s3 = rotations[r]
+
+            c = (
+                key
+                + a * (r + 1)
+                + b * (r + 1) ** 3
+            ) & mask
+
+            multiplier = (b ^ c) | 1
+
+            v = left if reverse else right
+
+            v = (v + c) & mask
+
+            v ^= (
+                (v << s1) |
+                (v >> (half - s1))
+            ) & mask
+
+            v = (v * multiplier) & mask
+
+            v ^= (
+                (v << s2) |
+                (v >> (half - s2))
+            ) & mask
+
+            v = (v * (v + a) + c) & mask
+
+            v ^= (
+                (v << s3) |
+                (v >> (half - s3))
+            ) & mask
+
+            if reverse:
+                left, right = right ^ v, left
+            else:
+                left, right = right, left ^ v
+
+        finished[offset:offset + len(block)] = (
+            (left << half) | right
+        ).to_bytes(len(block), "big")
+
+    return int.from_bytes(finished, "big")
+
+
 def arithmetic(
     x: int,
     a: int,
@@ -56,29 +164,9 @@ def arithmetic(
     bits: int,
     k: bytes
 ):
-    if bits == 0:
-        return x
-
-    if bits % 2:
-        raise ValueError("Invalid bit length")
-
-    half = bits // 2
-    mask = (1 << half) - 1
-
-    key = int.from_bytes(k, "big")
-
-    left = (x >> half) & mask
-    right = x & mask
-
-    for r in range(16):
-        left, right = (
-            right,
-            left ^ round_function(
-                right, a, b, key, r, half
-            )
-        )
-
-    return (left << half) | right
+    return _arithmetic_engine(
+        x, a, b, bits, k, False
+    )
 
 
 def undo_arithmetic(
@@ -88,82 +176,69 @@ def undo_arithmetic(
     bits: int,
     k: bytes
 ):
-    if bits == 0:
-        return x
+    return _arithmetic_engine(
+        x, a, b, bits, k, True
+    )
 
-    if bits % 2:
-        raise ValueError("Invalid bit length")
+def variation(a: int, b: int,mode = "Encode"):
+    if mode == "Encode":
+        def encode(data: bytes, k: bytes = b"a"):
+            if not data:
+                return data
 
-    half = bits // 2
-    mask = (1 << half) - 1
+            bits = len(data) * 8
 
-    key = int.from_bytes(k, "big")
+            x = int.from_bytes(data, "big")
+            x = arithmetic(x, a, b, bits, k)
 
-    left = (x >> half) & mask
-    right = x & mask
+            return x.to_bytes(len(data), "big")
+        return encode
+    else:
+        def decode(data: bytes, k: bytes = b"a"):
+            if not data:
+                return data
 
-    for r in range(15, -1, -1):
-        left, right = (
-            right ^ round_function(
-                left, a, b, key, r, half
-            ),
-            left
-        )
+            bits = len(data) * 8
 
-    return (left << half) | right
+            x = int.from_bytes(data, "big")
+            x = undo_arithmetic(x, a, b, bits, k)
 
-
-def variation(a: int, b: int):
-
-    def encode(data: bytes, k: bytes = b"a"):
-        if not data:
-            return data
-
-        bits = len(data) * 8
-
-        x = int.from_bytes(data, "big")
-        x = arithmetic(x, a, b, bits, k)
-
-        return x.to_bytes(len(data), "big")
-
-    def decode(data: bytes, k: bytes = b"a"):
-        if not data:
-            return data
-
-        bits = len(data) * 8
-
-        x = int.from_bytes(data, "big")
-        x = undo_arithmetic(x, a, b, bits, k)
-
-        return x.to_bytes(len(data), "big")
-
-    return encode, decode
+            return x.to_bytes(len(data), "big")
+        
+        return decode
 
 
-def load_encodings(count: int = 1024):
-    if count < 2:
-        raise ValueError("Invalid encoding count")
-
-    encodings_encode = []
-    encodings_decode = []
-    names = []
-
-    for i in range(count):
-        a = (i + 1) ** 7 + 0x9E3779B97F4A7C15
-        b = (i + 1) ** 11 + 0xBF58476D1CE4E5B9
-
-        encode, decode = variation(a, b)
-
-        encodings_encode.append(encode)
-        encodings_decode.append(decode)
-        names.append(f"arithmetic_{i}")
-
-    return encodings_encode, encodings_decode, names
+from math import isqrt
+from typing import Literal
 
 
-encodings_encode, encodings_decode, names = load_encodings(
-    1024**2
-)
+class Dynamic_List:
+    def __init__(
+        self,
+        Mode: Literal["Encode", "Decode"] = "Encode",
+        size: int = 1024**3
+    ):
+        self.mode = Mode
+        self.size = size
+        self.base = isqrt(size)
+
+    def __len__(self):
+        return self.size
+
+    def __getitem__(self, key):
+        if not isinstance(key, int):
+            raise TypeError(f"Key: {key}, is not an int")
+
+        
+        key %= self.size
+
+        if not 0 <= key < self.size:
+            raise IndexError("Dynamic_List index out of range")
+
+        b, a = divmod(key, self.base)
+
+        return variation(a, b,self.mode)
+encodings_encode, encodings_decode =Dynamic_List(),Dynamic_List("Decode")
 
 
 def bytes_to_base(d: bytes, base: int):
@@ -249,7 +324,7 @@ class sKey:
         master = hashlib.scrypt(
             key,
             salt=salt,
-            n=2**12,
+            n=2**10,
             r=8,
             p=1,
             maxmem=256 * 1024**2,
@@ -314,7 +389,7 @@ class sKey:
                 if decoder(data, k) != original:
                     raise ValueError(
                         f"Data mismatch at layer {i + 1}: "
-                        f"{names[self.order[i]]}"
+                        f"{self.order[i]}"
                     )
 
         encoded = base64.b64encode(data)
@@ -483,7 +558,7 @@ if __name__ == "__main__":
 
     print("=" * 60)
 
-    print("Available encodings:", len(names))
+    print("Available encodings:", len(encodings_encode))
     print("Base:", key.base)
     print("Layers:", len(key.order))
     print("Arithmetic rounds:", len(key.order) * 16)
