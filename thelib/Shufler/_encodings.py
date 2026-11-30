@@ -113,57 +113,65 @@ def undo_arithmetic(
     return (left << half) | right
 
 
-def variation(a: int, b: int):
+def variation(a: int, b: int,mode = "Encode"):
+    if mode == "Encode":
+        def encode(data: bytes, k: bytes = b"a"):
+            if not data:
+                return data
 
-    def encode(data: bytes, k: bytes = b"a"):
-        if not data:
-            return data
+            bits = len(data) * 8
 
-        bits = len(data) * 8
+            x = int.from_bytes(data, "big")
+            x = arithmetic(x, a, b, bits, k)
 
-        x = int.from_bytes(data, "big")
-        x = arithmetic(x, a, b, bits, k)
+            return x.to_bytes(len(data), "big")
+        return encode
+    else:
+        def decode(data: bytes, k: bytes = b"a"):
+            if not data:
+                return data
 
-        return x.to_bytes(len(data), "big")
+            bits = len(data) * 8
 
-    def decode(data: bytes, k: bytes = b"a"):
-        if not data:
-            return data
+            x = int.from_bytes(data, "big")
+            x = undo_arithmetic(x, a, b, bits, k)
 
-        bits = len(data) * 8
-
-        x = int.from_bytes(data, "big")
-        x = undo_arithmetic(x, a, b, bits, k)
-
-        return x.to_bytes(len(data), "big")
-
-    return encode, decode
-
-
-def load_encodings(count: int = 1024):
-    if count < 2:
-        raise ValueError("Invalid encoding count")
-
-    encodings_encode = []
-    encodings_decode = []
-    names = []
-
-    for i in range(count):
-        a = (i + 1) ** 7 + 0x9E3779B97F4A7C15
-        b = (i + 1) ** 11 + 0xBF58476D1CE4E5B9
-
-        encode, decode = variation(a, b)
-
-        encodings_encode.append(encode)
-        encodings_decode.append(decode)
-        names.append(f"arithmetic_{i}")
-
-    return encodings_encode, encodings_decode, names
+            return x.to_bytes(len(data), "big")
+        
+        return decode
 
 
-encodings_encode, encodings_decode, names = load_encodings(
-    1024**2
-)
+from math import isqrt
+from typing import Literal
+
+
+class Dynamic_List:
+    def __init__(
+        self,
+        Mode: Literal["Encode", "Decode"] = "Encode",
+        size: int = 1024**3
+    ):
+        self.mode = Mode
+        self.size = size
+        self.base = isqrt(size)
+
+    def __len__(self):
+        return self.size
+
+    def __getitem__(self, key):
+        if not isinstance(key, int):
+            raise TypeError(f"Key: {key}, is not an int")
+
+        
+        key %= self.size
+
+        if not 0 <= key < self.size:
+            raise IndexError("Dynamic_List index out of range")
+
+        b, a = divmod(key, self.base)
+
+        return variation(a, b,self.mode)
+encodings_encode, encodings_decode =Dynamic_List(),Dynamic_List("Decode")
 
 
 def bytes_to_base(d: bytes, base: int):
@@ -249,7 +257,7 @@ class sKey:
         master = hashlib.scrypt(
             key,
             salt=salt,
-            n=2**12,
+            n=2**10,
             r=8,
             p=1,
             maxmem=256 * 1024**2,
@@ -314,7 +322,7 @@ class sKey:
                 if decoder(data, k) != original:
                     raise ValueError(
                         f"Data mismatch at layer {i + 1}: "
-                        f"{names[self.order[i]]}"
+                        f"{self.order[i]}"
                     )
 
         encoded = base64.b64encode(data)
@@ -483,7 +491,7 @@ if __name__ == "__main__":
 
     print("=" * 60)
 
-    print("Available encodings:", len(names))
+    print("Available encodings:", len(encodings_encode))
     print("Base:", key.base)
     print("Layers:", len(key.order))
     print("Arithmetic rounds:", len(key.order) * 16)
