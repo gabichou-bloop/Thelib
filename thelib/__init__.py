@@ -7,7 +7,7 @@ import time
 
 
 class Config:
-    __version__ = "1.0.4"
+    __version__ = "1.0.5"
     TRIGER_CRASH = os.environ.get("THELIB_CRASH", "0") != "0"
     QUIET_LEVEL = os.environ.get("THELIB_QUIET", "0")
 
