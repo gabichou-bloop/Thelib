@@ -5,7 +5,8 @@ class Terminal():
         """Core terminal shell"""
         self.title = "Terminal"
         self.prefix = ">"
-        self.banner = ""
+        self.banner = "=============================================================================================" \
+        "\nBase Terminal"
         self.running = True
         self.help_m = {"help" : "Show this help message.",
                        "quit" : "Quit the terminal."}
@@ -45,7 +46,9 @@ class Terminal():
         print(self.banner)
 
         while self.running:
-
+            if hasattr(self,"loop"):
+                if isinstance(self.loop,type(self.run)):
+                    self.loop()
             try:
                 c = shlex.split(input(self.prefix))
             except (KeyboardInterrupt,EOFError) as e:

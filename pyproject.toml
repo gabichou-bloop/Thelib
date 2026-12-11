@@ -1,21 +1,18 @@
 [build-system]
-requires = ["setuptools>=77", "wheel"]
+requires = ["setuptools>=61", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "thelib"
-version = "1.0.5"
-description = "THELIB - Modular Python Library"
-readme = "README.md"
+version = "0.0.0"
+description = "An easy-to-use general-purpose Python library."
 requires-python = ">=3.10"
-
 dependencies = []
-
-[project.urls]
-Repository = "https://github.com/TON-PSEUDO/THELIB"
+readme = "README.md"
 
 [tool.setuptools.packages.find]
-include = ["thelib*"]
+where = ["."]
+include = ["thelib", "thelib.*"]
 
 [tool.setuptools.package-data]
-"*" = ["*.pyi", "py.typed"]
+"thelib" = ["py.typed", "*.pyi", "**/*.pyi"]

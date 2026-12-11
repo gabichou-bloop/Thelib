@@ -8,7 +8,7 @@ import time
 
 class Config:
     __version__ = "1.0.4"
-
+    TRIGER_CRASH = os.environ.get("THELIB_CRASH", "0") != "0"
     QUIET_LEVEL = os.environ.get("THELIB_QUIET", "0")
 
     QUIET = QUIET_LEVEL in ("1", "2")
@@ -25,10 +25,11 @@ class Config:
         "thelib.Shufler",
         "thelib.compressing",
         "thelib.Terminal_maker",
-        "thelib.hasher"
+        "thelib.hasher",
+        "thelib.Module_Maker"
     ]
 
-    Feateures = {}
+    Feateures = {"TempDir" : "core.TempDir"}
 
     __all__ = [
         "Config",
@@ -45,8 +46,44 @@ class Config:
     )
 
     linge = "=" * shutil.get_terminal_size().columns
+    EXIT_CODES = {
+        "normal": 0,
+        "unspecified": 1,
+        "manual_crash": 700000,
+    }
+
+    EXIT_DESCRIPTIONS = {
+        "normal": "Normal exit",
+        "unspecified": "Unspecified error",
+        "manual_crash": "Manual crash triggered",
+    }
+
+    # Prefix, Config attribute containing the names, and label.
+    EXIT_GROUPS = {
+        "feature": (101, "Feateures", "feature"),
+        "core": (404, "all", "core module"),
+        "optional": (405, "__optional__", "optional module"),
+    }
 
 
+
+def resolve_exit_code(code: int) -> str:
+    for name, value in Config.EXIT_CODES.items():
+        if code == value:
+            return Config.EXIT_DESCRIPTIONS[name]
+
+    prefix, index = divmod(abs(code), 1000)
+
+    for group_prefix, attribute, label in Config.EXIT_GROUPS.values():
+        if prefix == group_prefix:
+            if code < 0 and index == 0:
+                return f"Unregistered {label}"
+
+            names = tuple(getattr(Config, attribute))
+            if code >= 0 and index < len(names):
+                return f"Failing {label}: {names[index]}"
+
+    return f"Unknown THELIB exit code {code}"
 def clear():
     os.system("cls" if os.name == "nt" else "clear")
 
@@ -84,7 +121,15 @@ Info_Banner = rf'''
   """"""   ""   """  ""          """"
 
 {linge}'''
-
+EBANNER = rf"""
+{linge}
+                                                                                
+█████▄ █████▄  ▄████▄  ▄████  █████▄  ▄████▄ ██▄  ▄██   ██████ ██  ██ ██ ██████ 
+██▄▄█▀ ██▄▄██▄ ██  ██ ██  ▄▄▄ ██▄▄██▄ ██▄▄██ ██ ▀▀ ██   ██▄▄    ████  ██   ██   
+██     ██   ██ ▀████▀  ▀███▀  ██   ██ ██  ██ ██    ██   ██▄▄▄▄ ██  ██ ██   ██   
+                                                                                
+{linge}
+"""
 
 Startup = (
     Banner
@@ -118,7 +163,7 @@ class ExitException(BaseException):
 STATUS : STOPPED
 CODE : {code}
 EXCEPTION : '{e}'
-            """)
+\033[0m""")
 
         try:
             exit(code)
@@ -178,13 +223,14 @@ def info():
 def _exit(c=1, e="undefined", banner=None, clears=True):
 
     if banner is None:
-        banner = Config.Banner
+        banner = EBANNER
 
     if clears:
         clear()
 
     print(
         banner,
+        "\033[31m",
         "stopping code :", c,
         "Description : '", e, "'",
         "\npress enter to continue: ",
@@ -192,7 +238,8 @@ def _exit(c=1, e="undefined", banner=None, clears=True):
     )
 
     try:
-        input()
+        if Config.ASK_USER:
+            input()
     except EOFError:
         pass
 
@@ -334,7 +381,14 @@ def ASK(value=False):
     Config.ASK_USER = bool(value)
 
     Exceptions.ASK = Config.ASK_USER
-
+# MANUAL CRASH INITIALIZATION METHOD
+if Config.TRIGER_CRASH:
+    _exit(700000,
+"""
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!! MANUAL CRASH GOT TRIGERED !!!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+""")
 
 # CORE INITIALIZATION
 

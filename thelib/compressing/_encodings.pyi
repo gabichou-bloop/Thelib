@@ -1,5 +1,5 @@
 import thelib.Exceptions
-from _typeshed import Incomplete
+from _typeshed import Incomplete as Incomplete
 
 table: Incomplete
 complet_table = table
