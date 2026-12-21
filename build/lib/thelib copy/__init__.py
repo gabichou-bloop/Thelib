@@ -325,7 +325,8 @@ def load_optional(*modules):
                 pause(code, e)
     if Config.ASK_USER:
 
-        print("Total time :", time.perf_counter() - ts )
+        print("Total time :", time.perf_counter() - ts)
+
 
 def ASK(value=False):
 

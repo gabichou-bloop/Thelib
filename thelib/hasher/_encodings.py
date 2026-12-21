@@ -1,17 +1,27 @@
+import thelib.Shufler as sh
 from collections.abc import Callable
+
+
 def rotl(x: int, n: int, bits: int = 256) -> int:
     mask = (1 << bits) - 1
     n %= bits
     x &= mask
     return ((x << n) | (x >> (bits - n))) & mask
+
+
 class hash_object:
-    def __init__(self, data: bytes):
+    def __init__(self, data: bytes,hash = None):
         self.data = data
+        self.hash = hash
 
     def digest(self) -> bytes:
+        if self.hash:
+            return self.hash(self.data)
         return self.data
 
     def hex_digest(self) -> str:
+        if self.hash:
+            return self.hash(self.data).hex()
         return self.data.hex()
 
     def apply_hash(self, func: Callable[..., bytes], *args, **kwargs):
@@ -34,7 +44,6 @@ class hash_object:
 
     def __len__(self):
         return len(self.data)
-import thelib.Shufler as sh
 
 
 class HashsReversible:
@@ -63,8 +72,10 @@ class HashsReversible:
 
         return key.unshufle(hdata, nonce=b"")
 
+
 class Hashs:
     B256MASK = (1 << 256) - 1
+
     @staticmethod
     def s256(data: bytes) -> bytes:
         data = HashsReversible.s1(data, nonce=False)
@@ -86,6 +97,7 @@ class Hashs:
             int.from_bytes(data[-32:], "big")
             & Hashs.B256MASK
         ).to_bytes(32, "big")
+
     @staticmethod
     def b256(data: bytes) -> bytes:
         P = 0x9E3779B9
@@ -104,11 +116,12 @@ class Hashs:
         idata &= M * C
         idata ^= M * P
 
-
         idata = rotl(idata, M + 137)
         idata ^= idata >> 127
 
         return idata.to_bytes(32)
+
+
 if __name__ == "__main__":
     original = b"TEST 12345"
 
@@ -116,15 +129,15 @@ if __name__ == "__main__":
     print(str(ho))
     print(ho.digest())
     tests = [
-    b"",
-    b"A",
-    b"B",
-    b"TEST 12345",
-    b"TEST 12346",
-    b"A" * 32,
-    b"A" * 33,
-    b"A" * 1000,
-]
+        b"",
+        b"A",
+        b"B",
+        b"TEST 12345",
+        b"TEST 12346",
+        b"A" * 32,
+        b"A" * 33,
+        b"A" * 1000,
+    ]
 
     for x in tests:
         h = Hashs.b256(x)

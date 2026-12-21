@@ -1,3 +1,11 @@
+from thelib.hasher._encodings import Hashs, HashsReversible
+from thelib.Shufler._encodings import sKey
+from thelib.Terminal_maker.core import Terminal
+from thelib.compressing._encodings import base_encoding, Chunk_encoding
+from thelib.Exceptions import ManageableException
+from thelib.core import TempDir, Tempfile
+from thelib import Exceptions
+import thelib
 import os
 import time
 import unittest
@@ -6,17 +14,8 @@ from pathlib import Path
 
 os.environ["THELIB_QUIET"] = "1"
 
-import thelib
-from thelib import Exceptions
 
 Exceptions.ASK = False
-
-from thelib.core import TempDir, Tempfile
-from thelib.Exceptions import ManageableException
-from thelib.compressing._encodings import base_encoding, Chunk_encoding
-from thelib.Terminal_maker.core import Terminal
-from thelib.Shufler._encodings import sKey
-from thelib.hasher._encodings import Hashs, HashsReversible
 
 
 class TestCore(unittest.TestCase):

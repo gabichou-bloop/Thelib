@@ -1,5 +1,6 @@
 import ctypes
 
+
 class Terminal():
     def __init__(self):
         """Core terminal shell"""
@@ -60,6 +61,8 @@ class Terminal():
                 print(self.wcm)
 
         print(self.quit_message)
+
+
 def demo():
     terminal = Terminal()
 
@@ -67,10 +70,12 @@ def demo():
     terminal.prefix = ">>> "
     terminal.banner = "Welcome to TERMINAL MAKER!"
 
-    terminal.set_command("echo", lambda *args : " ".join(args))
-    terminal.set_command("add", lambda a, b,*_ : int(a) + int(b))
-    terminal.set_command("hello", lambda *_ : "Hello World!")
+    terminal.set_command("echo", lambda *args: " ".join(args))
+    terminal.set_command("add", lambda a, b, *_: int(a) + int(b))
+    terminal.set_command("hello", lambda *_: "Hello World!")
 
     terminal.run()
+
+
 if __name__ == "__main__":
     demo()

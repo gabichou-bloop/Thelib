@@ -15,6 +15,7 @@ from thelib.Shufler import (
     encodings_encode
 )
 
+
 class TestShufler(unittest.TestCase):
 
     @classmethod
@@ -422,7 +423,7 @@ def benchmark():
     print(f"Layers:            {len(key.order)}")
     print(f"Arithmetic rounds: {len(key.order) * 16}")
 
-    for size in (16, 256, 1024, 4096, 16384,16384*2,16384*4,16384*8,16384*16,16384*16**2):
+    for size in (16, 256, 1024, 4096, 16384, 16384*2, 16384*4, 16384*8, 16384*16, 16384*16**2):
 
         data = os.urandom(size)
 

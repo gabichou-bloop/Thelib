@@ -1,5 +1,4 @@
-from _typeshed import Incomplete
-from singature_system import intergrety_key as intergrety_key
+from _typeshed import Incomplete as Incomplete
 
 def rotate_left(x: int, shift: int, bits: int): ...
 def round_function(x: int, a: int, b: int, key: int, r: int, bits: int): ...

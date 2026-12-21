@@ -4,6 +4,8 @@ import uuid as id
 import json
 import os
 __version__ = "1.0.6"
+
+
 def clear():
     os.system("cls" if os.name == "nt" else "clear")
 
@@ -19,7 +21,7 @@ documented = {
     "ManageableException": "Base manageable exception.",
     "TheLibExpection": "Main library exception.",
     "TempError": "An error occurred while processing temporary files.",
-    "CompressException":"Invalid data was used"
+    "CompressException": "Invalid data was used"
 }
 Banner = f"""\033[33m
 {"=" * shutil.get_terminal_size().columns}
@@ -44,7 +46,7 @@ class ManageableException(Exception):
     LINGE = "\n"
     LINGE_ESPACE = LINGE + "=" * shutil.get_terminal_size().columns + LINGE
 
-    def __init__(self, *args, a=None, r=True,d = False):
+    def __init__(self, *args, a=None, r=True, d=False):
         self.timestamp = datetime.now().astimezone()
         self.id = id.uuid4()
         if a is None:
@@ -98,17 +100,19 @@ class ManageableException(Exception):
         if d:
             self.DESTROY()
             del self
+
     def delete(self):
         try:
             Exceptions.pop(str(self.id), None)
         except:
             pass
+
     def is_destroyed(self):
         return "id" not in self.__dict__
 
     def DESTROY(self):
         self.__dict__.clear()
-        
+
         self.args = ()
         self.__traceback__ = None
         self.__cause__ = None
@@ -117,14 +121,20 @@ class ManageableException(Exception):
         for name, value in list(globals().items()):
             if value is self:
                 del globals()[name]
+
     def __getattr__(self, name):
         return None
+
     def __getitem__(self, key):
         return None
+
     def __getstate__(self):
         return None
+
+
 def get_exception(uuid: str):
     return Exceptions.get(str(uuid))
+
 
 def delete_exception(uuid: str):
     return Exceptions.pop(str(uuid), None)
@@ -143,6 +153,8 @@ def last_exception():
         return None
 
     return Exceptions[next(reversed(Exceptions))]
+
+
 def export_logs(path="exceptions.json"):
     data = {}
 
@@ -163,6 +175,7 @@ def export_logs(path="exceptions.json"):
     with open(path, "w", encoding="utf-8") as file:
         json.dump(data, file, indent=4, ensure_ascii=False)
 
+
 def DESTROY_ALL():
     count = 0
 
@@ -171,6 +184,8 @@ def DESTROY_ALL():
         count += 1
 
     return count
+
+
 if __name__ == "__main__":
 
     try:
@@ -179,11 +194,11 @@ if __name__ == "__main__":
     except ManageableException:
         pass
 
-    for uuid,e in Exceptions.items():
-        print("uuid: ",uuid," Exception: ",e)
+    for uuid, e in Exceptions.items():
+        print("uuid: ", uuid, " Exception: ", e)
     DESTROY_ALL()
-    for uuid,e in Exceptions.items():
-        print("uuid: ",uuid," Exception: ",e)
+    for uuid, e in Exceptions.items():
+        print("uuid: ", uuid, " Exception: ", e)
     e = ManageableException("Test", a=False, d=True)
 
     print(type(e))

@@ -281,7 +281,7 @@ class sKey:
         verify: bool = False,
         Integrety: bool = True,
         Padding: bool = True,
-        nonce : bool = True,
+        nonce: bool = True,
     ):
         if not isinstance(data, bytes):
             raise TypeError("Data must be bytes")

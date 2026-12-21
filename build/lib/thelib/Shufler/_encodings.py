@@ -1,3 +1,6 @@
+from typing import Literal
+from math import isqrt
+from functools import lru_cache
 import hashlib
 import secrets
 import base64
@@ -48,9 +51,6 @@ def round_function(
 
     return x & mask
 
-
-
-from functools import lru_cache
 
 BLOCK_SIZE = 1024
 ROUNDS = 16
@@ -180,7 +180,8 @@ def undo_arithmetic(
         x, a, b, bits, k, True
     )
 
-def variation(a: int, b: int,mode = "Encode"):
+
+def variation(a: int, b: int, mode="Encode"):
     if mode == "Encode":
         def encode(data: bytes, k: bytes = b"a"):
             if not data:
@@ -204,12 +205,8 @@ def variation(a: int, b: int,mode = "Encode"):
             x = undo_arithmetic(x, a, b, bits, k)
 
             return x.to_bytes(len(data), "big")
-        
+
         return decode
-
-
-from math import isqrt
-from typing import Literal
 
 
 class Dynamic_List:
@@ -229,7 +226,6 @@ class Dynamic_List:
         if not isinstance(key, int):
             raise TypeError(f"Key: {key}, is not an int")
 
-        
         key %= self.size
 
         if not 0 <= key < self.size:
@@ -237,8 +233,10 @@ class Dynamic_List:
 
         b, a = divmod(key, self.base)
 
-        return variation(a, b,self.mode)
-encodings_encode, encodings_decode =Dynamic_List(),Dynamic_List("Decode")
+        return variation(a, b, self.mode)
+
+
+encodings_encode, encodings_decode = Dynamic_List(), Dynamic_List("Decode")
 
 
 def bytes_to_base(d: bytes, base: int):
@@ -356,7 +354,7 @@ class sKey:
         verify: bool = False,
         Integrety: bool = True,
         Padding: bool = True,
-        nonce : bool = True,
+        nonce: bool = True,
     ):
         if not isinstance(data, bytes):
             raise TypeError("Data must be bytes")

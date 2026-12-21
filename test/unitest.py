@@ -1,3 +1,4 @@
+from thelib.Terminal_maker.core import Terminal
 import os
 import time
 import unittest
@@ -8,8 +9,6 @@ from unittest.mock import patch, MagicMock
 from contextlib import redirect_stdout
 
 os.environ["THELIB_QUIET"] = "1"
-
-from thelib.Terminal_maker.core import Terminal
 
 
 class TestTerminal(unittest.TestCase):
@@ -55,7 +54,7 @@ class TestTerminal(unittest.TestCase):
     # ==============================
 
     def test_register_command(self):
-        func = lambda: "OK"
+        def func(): return "OK"
 
         self.terminal.set_command("test", func)
 

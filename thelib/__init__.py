@@ -8,7 +8,7 @@ import time
 
 class Config:
     __version__ = "1.0.5"
-    TRIGER_CRASH = os.environ.get("THELIB_CRASH", "0") != "0"
+    TRIGGER_CRASH = os.environ.get("THELIB_CRASH", "0") != "0"
     QUIET_LEVEL = os.environ.get("THELIB_QUIET", "0")
 
     QUIET = QUIET_LEVEL in ("1", "2")
@@ -26,10 +26,12 @@ class Config:
         "thelib.compressing",
         "thelib.Terminal_maker",
         "thelib.hasher",
-        "thelib.Module_Maker"
+        "thelib.Module_Maker",
+        "thelib.CRASHDUMPER",
     ]
 
-    Feateures = {"TempDir" : "core.TempDir"}
+    Features = {"TempDir": "core.TempDir"}
+    Feateures = Features  # Legacy spelling.
 
     __all__ = [
         "Config",
@@ -58,32 +60,60 @@ class Config:
         "manual_crash": "Manual crash triggered",
     }
 
-    # Prefix, Config attribute containing the names, and label.
+    # Prefix, Config attribute containing the names, label and tip.
     EXIT_GROUPS = {
-        "feature": (101, "Feateures", "feature"),
-        "core": (404, "all", "core module"),
-        "optional": (405, "__optional__", "optional module"),
+        "feature": (
+            101,
+            "Features",
+            "feature",
+            "A required feature is missing or broken.\n"
+            "Try reinstalling TheLib:\n"
+            "  python -m pip install --force-reinstall thelib",
+        ),
+        "core": (
+            404,
+            "all",
+            "core module",
+            "A required core module failed to load.\n"
+            "If you are using PyInstaller, make sure to include:\n"
+            "  --collect-all thelib\n"
+            "Otherwise, check your installation and dependencies.",
+        ),
+        "optional": (
+            405,
+            "__optional__",
+            "optional module",
+            "An optional module is missing or broken.\n"
+            "Check its dependencies and packaging configuration.\n"
+            "You can continue without this module.",
+        ),
     }
 
 
 
-def resolve_exit_code(code: int) -> str:
+def resolve_exit_code(code: int, detailed: bool = False) -> str:
     for name, value in Config.EXIT_CODES.items():
         if code == value:
             return Config.EXIT_DESCRIPTIONS[name]
 
     prefix, index = divmod(abs(code), 1000)
 
-    for group_prefix, attribute, label in Config.EXIT_GROUPS.values():
+    for group_prefix, attribute, label, description in Config.EXIT_GROUPS.values():
         if prefix == group_prefix:
             if code < 0 and index == 0:
                 return f"Unregistered {label}"
 
             names = tuple(getattr(Config, attribute))
             if code >= 0 and index < len(names):
-                return f"Failing {label}: {names[index]}"
+                message = f"Failing {label}: {names[index]}"
+                if detailed:
+                    return f"{message}\nWhat to do next:\n{description}"
+                return message
 
-    return f"Unknown THELIB exit code {code}"
+
+    return f"Unknown TheLib exit code {code}"
+
+
 def clear():
     os.system("cls" if os.name == "nt" else "clear")
 
@@ -123,19 +153,19 @@ Info_Banner = rf'''
 {linge}'''
 EBANNER = rf"""
 {linge}
-                                                                                
-█████▄ █████▄  ▄████▄  ▄████  █████▄  ▄████▄ ██▄  ▄██   ██████ ██  ██ ██ ██████ 
-██▄▄█▀ ██▄▄██▄ ██  ██ ██  ▄▄▄ ██▄▄██▄ ██▄▄██ ██ ▀▀ ██   ██▄▄    ████  ██   ██   
-██     ██   ██ ▀████▀  ▀███▀  ██   ██ ██  ██ ██    ██   ██▄▄▄▄ ██  ██ ██   ██   
-                                                                                
+
+█████▄ █████▄  ▄████▄  ▄████  █████▄  ▄████▄ ██▄  ▄██   ██████ ██  ██ ██ ██████
+██▄▄█▀ ██▄▄██▄ ██  ██ ██  ▄▄▄ ██▄▄██▄ ██▄▄██ ██ ▀▀ ██   ██▄▄    ████  ██   ██
+██     ██   ██ ▀████▀  ▀███▀  ██   ██ ██  ██ ██    ██   ██▄▄▄▄ ██  ██ ██   ██
+
 {linge}
 """
 
 Startup = (
     Banner
-    + f"\n\033[1mThis script uses THELIB version {__version__}. "
+    + f"\n\033[1mThis script uses TheLib version {__version__}. "
     "Copyright © 2026 Gabriel Teston. All rights reserved.\n"
-    "\033[32mThanks for using THELIB!\033[0m"
+    "\033[32mThanks for using TheLib!\033[0m"
 )
 
 
@@ -195,7 +225,7 @@ def info():
     print(f"Version          : {Config.__version__}")
     print(f"Core modules     : {len(Config.all)}")
     print(f"Optional modules : {len(Config.__optional__)}")
-    print(f"Features         : {len(Config.Feateures)}")
+    print(f"Features         : {len(Config.Features)}")
     print(f"Error count      : {len(Config.error_log)}")
     print(f"Interactive mode : {Config.ASK_USER}")
 
@@ -213,7 +243,7 @@ def info():
 
     print("\nFEATURES")
 
-    for x in Config.Feateures:
+    for x in Config.Features:
         status = _status(_exist(x))
         print(f"  {x:<30} {status}")
 
@@ -231,9 +261,9 @@ def _exit(c=1, e="undefined", banner=None, clears=True):
     print(
         banner,
         "\033[31m",
-        "stopping code :", c,
-        "Description : '", e, "'",
-        "\npress enter to continue: ",
+        "Stopping code:", c,
+        "Description: '", e, "'",
+        "\nPress Enter to continue. " if Config.ASK_USER else "\n",
         end=""
     )
 
@@ -301,18 +331,18 @@ def _load_core():
 
 def _load_features():
 
-    for featurea, path in Config.Feateures.items():
+    for feature_name, path in Config.Features.items():
 
         try:
-            globals()[featurea] = path
+            globals()[feature_name] = path
 
-            if featurea not in Config.__all__:
-                Config.__all__.append(featurea)
+            if feature_name not in Config.__all__:
+                Config.__all__.append(feature_name)
 
         except Exception as e:
             _exit(
-                eid(featurea, 101, Config.Feateures),
-                f"Failing feature: {featurea}\n"
+                eid(feature_name, 101, Config.Features),
+                f"Failing feature: {feature_name}\n"
                 f"Error: {e}\n"
                 f"Traceback: {traceback.format_exc()}\n"
             )
@@ -374,22 +404,38 @@ def load_optional(*modules):
                 pause(code, e)
     if Config.ASK_USER:
 
-        print("Total loading time: ", time.perf_counter() - ts )
+        print("Total loading time: ", time.perf_counter() - ts)
+
 
 def ASK(value=False):
 
     Config.ASK_USER = bool(value)
 
     Exceptions.ASK = Config.ASK_USER
-# MANUAL CRASH INITIALIZATION METHOD
-if Config.TRIGER_CRASH:
-    _exit(700000,
-"""
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!! MANUAL CRASH GOT TRIGERED !!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-""")
 
+
+# Manual crash test
+if Config.TRIGGER_CRASH:
+    _exit(
+        700000,
+        """
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!! MANUAL CRASH WAS TRIGGERED !!!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+The manual crash test is enabled because THELIB_CRASH is set.
+This is a diagnostic feature.
+
+To disable the test, add these lines before importing TheLib:
+
+    import os
+    os.environ["THELIB_CRASH"] = "0"
+
+Then import TheLib normally:
+
+    import thelib
+""",
+    )
 # CORE INITIALIZATION
 
 core = None
@@ -397,9 +443,9 @@ core = None
 _load_core()
 
 
-# FEATURES REGISTRATION
+# Feature registration
 
-Config.Feateures = {
+Config.Features = Config.Feateures = {
     "TempDir": core.TempDir
 }
 
@@ -411,7 +457,8 @@ _load_features()
 all = Config.all
 __optional__ = Config.__optional__
 __all__ = Config.__all__
-Feateures = Config.Feateures
+Features = Config.Features
+Feateures = Features  # Legacy spelling.
 error_log = Config.error_log
 table = Config.table
 

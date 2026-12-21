@@ -1,3 +1,9 @@
+from thelib.compressing._encodings import (
+    base_encoding,
+    Chunk_encoding
+)
+from thelib import Exceptions
+import thelib
 import os
 import time
 import unittest
@@ -5,12 +11,6 @@ import zlib
 
 os.environ["THELIB_QUIET"] = "1"
 
-import thelib
-from thelib import Exceptions
-from thelib.compressing._encodings import (
-    base_encoding,
-    Chunk_encoding
-)
 
 Exceptions.ASK = False
 

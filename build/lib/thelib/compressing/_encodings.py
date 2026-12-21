@@ -26,6 +26,7 @@ class base_encoding():
 
         char = complet_table.index("Char")
         repeat = complet_table.index("Repeat")
+
         def flush():
             if last is None:
                 return
@@ -98,6 +99,8 @@ class base_encoding():
                 raise CompressException(f"Invalid Data: {x}")
 
         return bytes(e_bytes)
+
+
 class Chunk_encoding():
 
     WINDOW_SIZE = 100

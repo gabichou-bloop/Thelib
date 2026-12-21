@@ -1,3 +1,5 @@
+from thelib.Exceptions import ManageableException
+from thelib import Exceptions
 import os
 import io
 import json
@@ -11,9 +13,6 @@ from unittest.mock import patch
 from contextlib import redirect_stdout
 
 os.environ["THELIB_QUIET"] = "1"
-
-from thelib import Exceptions
-from thelib.Exceptions import ManageableException
 
 
 class TestExceptionManager(unittest.TestCase):
