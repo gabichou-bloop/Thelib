@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "thelib"
-version = "0.0.0"
+version = "1.0.5"
 description = "An easy-to-use general-purpose Python library."
 requires-python = ">=3.10"
 dependencies = []
