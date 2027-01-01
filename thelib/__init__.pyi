@@ -2,11 +2,6 @@ from typing import Any, NoReturn, ClassVar
 from collections.abc import Iterable
 from types import ModuleType
 
-from . import core as core
-from . import Exceptions as Exceptions
-from . import Shufler as Shufler
-from . import compressing as compressing
-from . import Terminal_maker as Terminal_maker
 
 from .core import TempDir as TempDir
 

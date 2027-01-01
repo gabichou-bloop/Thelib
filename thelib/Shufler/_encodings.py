@@ -8,7 +8,7 @@ import hmac
 if __package__:
     from .singature_system import intergrety_key
 else:
-    from singature_system import intergrety_key
+    from thelib.Shufler.singature_system import intergrety_key
 
 
 def rotate_left(x: int, shift: int, bits: int):
