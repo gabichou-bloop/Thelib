@@ -19,4 +19,4 @@ if __name__ == 'thelib.CRASHDUMPER':
             f"\n\033[1mThis script uses CRASHDUMPER version {__version__}. "
             "Copyright © 2026 Gabriel Teston. All rights reserved.\n"
             "\033[32mThanks for using CRASHDUMPER!\033[0m"
-            "\033[0m"), sm=[{"data": Loop, "regpath": "thelib.CRASHDUMPER"}]).reg_g()
+            "\033[0m"),sp = 'THELIB_QUIET',sm=[{"data": Loop, "regpath": "thelib.CRASHDUMPER"}]).reg_g()

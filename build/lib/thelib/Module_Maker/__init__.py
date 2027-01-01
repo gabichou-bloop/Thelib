@@ -26,7 +26,7 @@ class module():
         self.sm = sm
 
     def reg_g(self):
-        if not os.getenv(self.sp):
+        if self.sp not in os.environ:
             print(self.banner)
         g = globals()
         n = namespace({}, __import__(self.path))
@@ -37,7 +37,6 @@ class module():
     def reg(self):
         if not os.getenv(self.sp):
             print(self.banner)
-        g = globals()
         n = namespace({}, __import__(self.path))
         for x in self.sm if self.sm else []:
             n.add(self.path + "." + x["regpath"], x["data"])

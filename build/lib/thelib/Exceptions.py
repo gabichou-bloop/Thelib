@@ -104,7 +104,7 @@ class ManageableException(Exception):
     def delete(self):
         try:
             Exceptions.pop(str(self.id), None)
-        except:
+        except AttributeError:
             pass
 
     def is_destroyed(self):

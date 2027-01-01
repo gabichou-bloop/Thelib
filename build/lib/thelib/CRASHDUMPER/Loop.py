@@ -9,7 +9,6 @@ _registry_lock = threading.RLock()
 loops = weakref.WeakSet()
 _hooks = None
 
-
 def _record(exc_type, exc_value, exc_tb):
     if issubclass(exc_type, SystemExit):
         return
@@ -21,6 +20,7 @@ def _record(exc_type, exc_value, exc_tb):
     for loop in active:
         try:
             with loop.lock:
+                loop.code = 1
                 loop.logs.append(message)
             loop.dump()
         except Exception as error:
@@ -100,7 +100,7 @@ class DumpLoop(threading.Thread):
             daemon=daemon,
             **options
         )
-
+        self.code = 0
         self.DF = DF
         self.DA = DA
         self.logs = []
@@ -133,7 +133,7 @@ class DumpLoop(threading.Thread):
                 f.write("\n".join(self.logs))
 
         if self.DA is not None:
-            self.DA()
+            self.DA(self)
 
     def crash(self, code=1):
         self.running = False
@@ -156,7 +156,11 @@ class DumpLoop(threading.Thread):
         except SystemExit as error:
             if self.running and error.code not in (0, None):
                 self.log(self.CRITICAL_ERROR, f"Exited with code {error.code}")
+                self.code = error.code                
                 self.dump()
             raise
         finally:
             self.running = False
+    def join(self, timeout = None):
+        super().join(timeout)
+        return self.code

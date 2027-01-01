@@ -1,3 +1,7 @@
 .venv/*
 test/*
 deploy.py
+.*
+.gitignore
+build/*
+build/

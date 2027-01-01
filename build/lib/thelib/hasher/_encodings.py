@@ -10,13 +10,18 @@ def rotl(x: int, n: int, bits: int = 256) -> int:
 
 
 class hash_object:
-    def __init__(self, data: bytes):
+    def __init__(self, data: bytes,hash = None):
         self.data = data
+        self.hash = hash
 
     def digest(self) -> bytes:
+        if self.hash:
+            return self.hash(self.data)
         return self.data
 
     def hex_digest(self) -> str:
+        if self.hash:
+            return self.hash(self.data).hex()
         return self.data.hex()
 
     def apply_hash(self, func: Callable[..., bytes], *args, **kwargs):

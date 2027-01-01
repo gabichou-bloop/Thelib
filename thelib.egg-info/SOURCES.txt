@@ -1,6 +1,7 @@
 README.md
 pyproject.toml
 test/test_crashdumper.py
+thelib/CRASHDUMPER.pyi
 thelib/Exceptions.py
 thelib/Exceptions.pyi
 thelib/Module_Maker.pyi
@@ -25,6 +26,10 @@ thelib/CRASHDUMPER/__init__.py
 thelib/CRASHDUMPER/__init__.pyi
 thelib/Module_Maker/__init__.py
 thelib/Module_Maker/__init__.pyi
+thelib/PrettyPrinted/__init__.py
+thelib/PrettyPrinted/__init__.pyi
+thelib/PrettyPrinted/core.py
+thelib/PrettyPrinted/core.pyi
 thelib/Shufler/__init__.py
 thelib/Shufler/__init__.pyi
 thelib/Shufler/_encodings.py
